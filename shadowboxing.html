@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fight Night — Shadowboxing</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Barlow+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+--bg:#08080c;--sf:#111118;--sf2:#1a1a24;
+--red:#ff2d2d;--blue:#2d8cff;--gold:#ffd700;--cyan:#00e5ff;--mag:#ff3cac;
+--redg:rgba(255,45,45,.3);--blueg:rgba(45,140,255,.3);--goldg:rgba(255,215,0,.3);
+--tx:#eee;--td:#666;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Barlow Condensed',sans-serif;background:var(--bg);color:var(--tx);min-height:100dvh;overflow-x:hidden}
+.app{max-width:480px;margin:0 auto;padding:16px;min-height:100dvh;display:flex;flex-direction:column;position:relative}
+
+/* Ambient ring ropes */
+.ropes{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:0;overflow:hidden}
+.ropes::before,.ropes::after{content:'';position:absolute;left:-10%;right:-10%;height:2px;opacity:.15}
+.ropes::before{top:18%;background:linear-gradient(90deg,transparent,var(--red),transparent)}
+.ropes::after{bottom:18%;background:linear-gradient(90deg,transparent,var(--blue),transparent)}
+
+.content{position:relative;z-index:1;display:flex;flex-direction:column;flex:1}
+
+/* Header */
+.hdr{text-align:center;padding:8px 0 12px}
+.hdr h1{font-family:'Oswald',sans-serif;font-size:2.2rem;font-weight:700;letter-spacing:4px;text-transform:uppercase;background:linear-gradient(135deg,var(--red),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hdr .sub{font-size:.8rem;color:var(--td);letter-spacing:2px;text-transform:uppercase}
+
+/* Round banner */
+.round-banner{text-align:center;padding:8px 0;margin:4px 0}
+.round-banner .rn{font-family:'Oswald',sans-serif;font-size:1.4rem;font-weight:700;letter-spacing:3px;text-transform:uppercase}
+.round-banner .rd{font-size:.75rem;color:var(--td);margin-top:2px;letter-spacing:1px}
+.round-banner.speed .rn{color:var(--cyan)}
+.round-banner.power .rn{color:var(--red)}
+.round-banner.defense .rn{color:var(--blue)}
+.round-banner.boss .rn{color:var(--gold);text-shadow:0 0 20px var(--goldg)}
+.round-banner.warmup .rn{color:var(--td)}
+
+/* Combo display */
+.combo-area{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:220px;padding:8px 0}
+.combo-text{font-family:'Oswald',sans-serif;font-size:2.8rem;font-weight:700;letter-spacing:2px;text-align:center;line-height:1.15;text-transform:uppercase;transition:opacity .15s}
+.combo-sub{font-size:1rem;color:var(--td);margin-top:8px;letter-spacing:1px;text-align:center}
+
+/* Beat pulse ring */
+.pulse-ring{width:180px;height:180px;border-radius:50%;border:3px solid var(--sf2);display:flex;align-items:center;justify-content:center;position:relative;margin:0 auto 12px;transition:border-color .2s}
+.pulse-ring.beat{border-color:var(--red);box-shadow:0 0 30px var(--redg)}
+.pulse-ring .timer-num{font-family:'Oswald',sans-serif;font-size:4rem;font-weight:700;letter-spacing:2px}
+.pulse-ring .timer-lbl{font-size:.7rem;letter-spacing:2px;color:var(--td);text-transform:uppercase;position:absolute;bottom:30px}
+
+/* BPM dots */
+.beat-dots{display:flex;gap:8px;justify-content:center;margin:8px 0}
+.beat-dot{width:10px;height:10px;border-radius:50%;background:var(--sf2);transition:all .15s}
+.beat-dot.on{background:var(--red);box-shadow:0 0 8px var(--redg)}
+
+/* Progress */
+.prog{padding:8px 0}
+.prog-bar{height:5px;background:var(--sf2);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;border-radius:3px;transition:width .5s}
+.prog-fill.speed{background:var(--cyan)}
+.prog-fill.power{background:var(--red)}
+.prog-fill.defense{background:var(--blue)}
+.prog-fill.boss{background:linear-gradient(90deg,var(--gold),var(--red))}
+.prog-fill.warmup{background:var(--td)}
+.prog-fill.rest{background:var(--td)}
+.prog-txt{display:flex;justify-content:space-between;font-size:.7rem;color:var(--td);margin-top:4px}
+
+/* Controls */
+.ctrl{display:flex;gap:12px;justify-content:center;padding:12px 0}
+.btn{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:1rem;border:none;border-radius:50px;cursor:pointer;padding:14px 32px;transition:all .2s;letter-spacing:1px;text-transform:uppercase}
+.btn-go{background:var(--red);color:#fff;box-shadow:0 4px 20px var(--redg)}
+.btn-go:hover{transform:scale(1.03)}.btn-go:active{transform:scale(.97)}
+.btn-s{background:var(--sf2);color:var(--tx)}.btn-s:hover{background:#252530}
+
+/* Round list */
+.rlist{padding:8px 0 20px}
+.rlist h3{font-family:'Oswald',sans-serif;font-size:.9rem;letter-spacing:2px;color:var(--td);text-transform:uppercase;margin-bottom:8px}
+.ri{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;margin-bottom:4px;font-size:.85rem;transition:background .2s}
+.ri.act{background:var(--sf)}
+.ri.done{opacity:.35}
+.ri-num{font-family:'Oswald',sans-serif;font-size:1.1rem;color:var(--td);min-width:24px}
+.ri.act .ri-num{color:var(--red)}
+.ri-name{flex:1;font-weight:600}
+.ri-dur{font-size:.75rem;color:var(--td)}
+.ri-icon{font-size:1.1rem}
+
+/* Rest screen */
+.rest-overlay{display:none;position:absolute;inset:0;z-index:10;background:rgba(8,8,12,.95);flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px}
+.rest-overlay.show{display:flex}
+.rest-overlay h2{font-family:'Oswald',sans-serif;font-size:2rem;letter-spacing:3px;color:var(--blue)}
+.rest-overlay .rest-timer{font-family:'Oswald',sans-serif;font-size:5rem;color:var(--tx)}
+.rest-overlay .next-up{font-size:.85rem;color:var(--td);margin-top:8px}
+.rest-overlay .next-name{font-family:'Oswald',sans-serif;font-size:1.3rem;color:var(--tx);margin-top:4px}
+
+/* Completion */
+.comp{display:none;flex-direction:column;align-items:center;justify-content:center;flex:1;text-align:center;gap:12px;padding:40px 0}
+.comp.show{display:flex}
+.comp .belt{font-size:4rem}
+.comp h2{font-family:'Oswald',sans-serif;font-size:2.2rem;background:linear-gradient(135deg,var(--gold),var(--red));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;letter-spacing:3px}
+.comp p{color:var(--td);max-width:280px;font-size:.9rem}
+.comp .stats{display:flex;gap:24px;margin-top:12px}
+.comp .stat-v{font-family:'Oswald',sans-serif;font-size:2rem;color:var(--red)}
+.comp .stat-l{font-size:.7rem;color:var(--td);text-transform:uppercase;letter-spacing:1px}
+
+/* Flash effect */
+.flash{animation:fl .15s ease}
+@keyframes fl{0%{opacity:1}50%{opacity:.4}100%{opacity:1}}
+
+/* Intro overlay */
+.intro{position:absolute;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px;padding:24px}
+.intro.gone{display:none}
+.intro h2{font-family:'Oswald',sans-serif;font-size:2rem;letter-spacing:3px;background:linear-gradient(135deg,var(--red),var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.intro p{color:var(--td);font-size:.9rem;max-width:320px;line-height:1.5}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:300px;margin:8px 0}
+.leg-item{background:var(--sf);border-radius:10px;padding:10px;text-align:center}
+.leg-item .leg-move{font-family:'Oswald',sans-serif;font-size:1rem;font-weight:700;letter-spacing:1px}
+.leg-item .leg-desc{font-size:.7rem;color:var(--td);margin-top:2px}
+.leg-item.jab .leg-move{color:var(--cyan)}
+.leg-item.cross .leg-move{color:var(--red)}
+.leg-item.hook .leg-move{color:var(--gold)}
+.leg-item.upper .leg-move{color:var(--mag)}
+.leg-item.body .leg-move{color:#4ade80}
+.leg-item.slip .leg-move{color:var(--blue)}
+.leg-item.roll .leg-move{color:var(--blue)}
+.leg-item.bob .leg-move{color:var(--blue)}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="ropes"></div>
+<div class="content">
+<div class="hdr"><h1>Fight Night</h1><div class="sub">20-Min Shadowboxing</div></div>
+
+<!-- Intro -->
+<div class="intro" id="intro">
+<h2>Your Moves</h2>
+<p>Quick refresher — here's what you'll be throwing tonight.</p>
+<div class="legend">
+<div class="leg-item jab"><div class="leg-move">1 — Jab</div><div class="leg-desc">Lead hand, quick & straight</div></div>
+<div class="leg-item cross"><div class="leg-move">2 — Cross</div><div class="leg-desc">Rear hand, rotate hips</div></div>
+<div class="leg-item hook"><div class="leg-move">3 — Hook</div><div class="leg-desc">Lead hook, elbow at 90°</div></div>
+<div class="leg-item upper"><div class="leg-move">4 — Uppercut</div><div class="leg-desc">Drive up from the hips</div></div>
+<div class="leg-item body"><div class="leg-move">B — Body</div><div class="leg-desc">Aim low, bend knees</div></div>
+<div class="leg-item slip"><div class="leg-move">Slip</div><div class="leg-desc">Small head move L or R</div></div>
+<div class="leg-item roll"><div class="leg-move">Roll</div><div class="leg-desc">Duck under, U-shape</div></div>
+<div class="leg-item bob"><div class="leg-move">Bob</div><div class="leg-desc">Bend knees, drop level</div></div>
+</div>
+<p style="font-size:.75rem;color:var(--td)">Numbers follow boxing shorthand: 1=Jab 2=Cross 3=Hook 4=Uppercut</p>
+<button class="btn btn-go" style="margin-top:8px" onclick="startFight()">Let's Fight</button>
+</div>
+
+<!-- Main view -->
+<div id="mainV" style="display:none;flex-direction:column;flex:1">
+<div class="round-banner" id="rBanner"><div class="rn" id="rName">Warm-Up</div><div class="rd" id="rDesc">Get loose, find your stance</div></div>
+
+<div class="combo-area">
+<div class="pulse-ring" id="pRing">
+<div class="timer-num" id="tNum">60</div>
+<div class="timer-lbl" id="tLbl">seconds</div>
+</div>
+<div class="beat-dots" id="bDots"><div class="beat-dot"></div><div class="beat-dot"></div><div class="beat-dot"></div><div class="beat-dot"></div></div>
+<div class="combo-text" id="cText">JAB — JAB — CROSS</div>
+<div class="combo-sub" id="cSub">1 — 1 — 2</div>
+</div>
+
+<div class="prog"><div class="prog-bar"><div class="prog-fill warmup" id="pFill" style="width:0%"></div></div><div class="prog-txt"><span id="pEl">0:00</span><span id="pRm">20:00</span></div></div>
+
+<div class="ctrl">
+<button class="btn btn-s" onclick="rst()">Reset</button>
+<button class="btn btn-go" id="btnGo" onclick="tog()">Start</button>
+<button class="btn btn-s" onclick="skpRound()">Skip</button>
+</div>
+
+<div class="rlist"><h3>Tonight's Card</h3><div id="rList"></div></div>
+
+<!-- Rest overlay -->
+<div class="rest-overlay" id="restO">
+<h2>REST</h2>
+<div class="rest-timer" id="restT">30</div>
+<div class="next-up">Next Round</div>
+<div class="next-name" id="nextN">—</div>
+</div>
+</div>
+
+<!-- Completion -->
+<div class="comp" id="compS">
+<div class="belt">🥊</div>
+<h2>KNOCKOUT</h2>
+<p>20 minutes, no mercy. Champion-level effort tonight.</p>
+<div class="stats">
+<div><div class="stat-v" id="sRnds">8</div><div class="stat-l">Rounds</div></div>
+<div><div class="stat-v" id="sMins">20</div><div class="stat-l">Minutes</div></div>
+<div><div class="stat-v" id="sPunch">~300</div><div class="stat-l">Est. Punches</div></div>
+</div>
+<button class="btn btn-go" style="margin-top:24px" onclick="rst()">Rematch</button>
+</div>
+
+</div>
+</div>
+
+<script>
+// ===== ROUND DEFINITIONS =====
+var ROUNDS=[
+{name:"Warm-Up",type:"warmup",dur:60,desc:"Light jabs and footwork — get loose",
+combos:[["Jab","1"],["Jab — Jab","1 — 1"],["Jab — Cross","1 — 2"],["Step Left — Step Right","Footwork"]]},
+{name:"Round 1: Speed",type:"speed",dur:90,desc:"Fast hands — volume over power",
+combos:[["Jab — Jab — Cross","1 — 1 — 2"],["Jab — Cross — Jab","1 — 2 — 1"],["Jab — Jab — Jab — Cross","1 — 1 — 1 — 2"],["Cross — Jab — Cross","2 — 1 — 2"],["Jab — Cross — Jab — Cross","1 — 2 — 1 — 2"]]},
+{name:"Round 2: Power",type:"power",dur:90,desc:"Sit down on your punches — rotate those hips",
+combos:[["Cross — Hook","2 — 3"],["Jab — Cross — Hook","1 — 2 — 3"],["Hook — Cross — Hook","3 — 2 — 3"],["Jab — Body Cross","1 — 2B"],["Cross — Hook — Cross","2 — 3 — 2"]]},
+{name:"Round 3: Defense",type:"defense",dur:90,desc:"Slip, roll, counter — make them miss",
+combos:[["Jab — Slip — Cross","1 — Slip — 2"],["Slip — Cross — Hook","Slip — 2 — 3"],["Jab — Roll — Hook","1 — Roll — 3"],["Bob — Jab — Cross","Bob — 1 — 2"],["Slip — Slip — Cross — Hook","Slip — Slip — 2 — 3"]]},
+{name:"Round 4: Speed",type:"speed",dur:90,desc:"Pick up the pace — flurries!",
+combos:[["Jab — Jab — Cross — Hook","1 — 1 — 2 — 3"],["Cross — Jab — Cross — Jab","2 — 1 — 2 — 1"],["Jab — Cross — Jab — Cross — Hook","1 — 2 — 1 — 2 — 3"],["Triple Jab — Cross","1 — 1 — 1 — 2"],["Jab — Cross — Cross","1 — 2 — 2"]]},
+{name:"Round 5: Uppercuts",type:"power",dur:90,desc:"Dig to the body, rip uppercuts",
+combos:[["Jab — Cross — Uppercut","1 — 2 — 4"],["Uppercut — Hook — Cross","4 — 3 — 2"],["Jab — Body — Uppercut","1 — 2B — 4"],["Hook — Uppercut — Hook","3 — 4 — 3"],["Body Jab — Body Cross — Uppercut","1B — 2B — 4"]]},
+{name:"Round 6: Defense",type:"defense",dur:90,desc:"Counter-puncher round — patience wins",
+combos:[["Slip — Cross — Hook — Roll","Slip — 2 — 3 — Roll"],["Bob — Uppercut — Hook","Bob — 4 — 3"],["Roll — Hook — Cross — Slip","Roll — 3 — 2 — Slip"],["Slip — Jab — Cross — Roll — Hook","Slip — 1 — 2 — Roll — 3"],["Bob — Bob — Cross — Hook","Bob — Bob — 2 — 3"]]},
+{name:"BOSS ROUND",type:"boss",dur:120,desc:"Everything you've got — leave it all in the ring",
+combos:[["Jab — Cross — Hook — Uppercut","1 — 2 — 3 — 4"],["Slip — Cross — Hook — Roll — Hook","Slip — 2 — 3 — Roll — 3"],["Jab — Jab — Cross — Hook — Cross","1 — 1 — 2 — 3 — 2"],["Uppercut — Hook — Cross — Slip — Cross","4 — 3 — 2 — Slip — 2"],["Body — Body — Uppercut — Hook — Cross","1B — 2B — 4 — 3 — 2"],["Jab — Cross — Slip — Cross — Hook — Uppercut","1 — 2 — Slip — 2 — 3 — 4"],["Triple Jab — Cross — Hook — Roll — Hook","1 — 1 — 1 — 2 — 3 — Roll — 3"],["FLURRY! All Jabs — GO GO GO","1 — 1 — 1 — 1 — 1 — 1!"]]}
+];
+var REST_DUR=30;
+
+// ===== STATE =====
+var cr=0,tl=0,run=false,iv=null,te=0,beatI=0,comboI=0,comboTimer=null;
+var TT=ROUNDS.reduce(function(s,r){return s+r.dur},0)+REST_DUR*(ROUNDS.length-1);
+var BPM=130,beatMs=Math.round(60000/BPM);
+
+// ===== AUDIO =====
+var ax=null;
+function bep(f,d,v){try{if(!ax)ax=new(window.AudioContext||window.webkitAudioContext)();var o=ax.createOscillator(),g=ax.createGain();o.connect(g);g.connect(ax.destination);o.frequency.value=f;g.gain.value=v||.12;o.start();o.stop(ax.currentTime+d)}catch(e){}}
+function bellSound(){bep(800,.08,.2);setTimeout(function(){bep(800,.08,.2)},120);setTimeout(function(){bep(600,.15,.2)},240)}
+
+// ===== COMBO ENGINE =====
+var comboActive=null;
+function pickCombo(){
+var r=ROUNDS[cr];if(!r)return;
+var c=r.combos[Math.floor(Math.random()*r.combos.length)];
+comboActive=c;
+var el=document.getElementById('cText');
+el.textContent=c[0];el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');
+document.getElementById('cSub').textContent=c[1];
+}
+function startComboCycle(){
+pickCombo();
+var interval=ROUNDS[cr].type==='speed'?3500:ROUNDS[cr].type==='boss'?4000:5000;
+comboTimer=setInterval(function(){if(run)pickCombo()},interval);
+}
+function stopComboCycle(){if(comboTimer){clearInterval(comboTimer);comboTimer=null}}
+
+// ===== BEAT ENGINE =====
+var beatTimer=null;
+function startBeat(){
+beatI=0;
+beatTimer=setInterval(function(){
+if(!run)return;
+var dots=document.querySelectorAll('.beat-dot');
+dots.forEach(function(d,i){if(i===beatI)d.classList.add('on');else d.classList.remove('on')});
+var ring=document.getElementById('pRing');
+ring.classList.add('beat');setTimeout(function(){ring.classList.remove('beat')},100);
+bep(beatI===0?440:330,.03,.06);
+beatI=(beatI+1)%4;
+},beatMs);
+}
+function stopBeat(){if(beatTimer){clearInterval(beatTimer);beatTimer=null};document.querySelectorAll('.beat-dot').forEach(function(d){d.classList.remove('on')})}
+
+// ===== RENDER =====
+function getTypeColor(t){return{speed:'var(--cyan)',power:'var(--red)',defense:'var(--blue)',boss:'var(--gold)',warmup:'var(--td)'}[t]||'var(--td)'}
+function getTypeIcon(t){return{speed:'⚡',power:'💥',defense:'🛡️',boss:'👑',warmup:'🔥'}[t]||''}
+
+function renderRounds(){
+var h='';
+ROUNDS.forEach(function(r,i){
+var cls=i===cr?'act':i<cr?'done':'';
+h+='<div class="ri '+cls+'"><div class="ri-num">'+(i+1)+'</div><div class="ri-name">'+r.name+'</div><div class="ri-dur">'+r.dur+'s</div><div class="ri-icon">'+getTypeIcon(r.type)+'</div></div>';
+});
+document.getElementById('rList').innerHTML=h;
+}
+
+function updateDisplay(){
+var r=ROUNDS[cr];if(!r)return;
+document.getElementById('tNum').textContent=tl;
+document.getElementById('rName').textContent=r.name;
+document.getElementById('rDesc').textContent=r.desc;
+var b=document.getElementById('rBanner');b.className='round-banner '+r.type;
+var f=document.getElementById('pFill');f.className='prog-fill '+r.type;
+var pct=Math.min(100,(te/TT)*100);f.style.width=pct+'%';
+var eM=Math.floor(te/60),eS=te%60,rT=TT-te,rM=Math.floor(rT/60),rS=rT%60;
+document.getElementById('pEl').textContent=eM+':'+(eS<10?'0':'')+eS;
+document.getElementById('pRm').textContent=rM+':'+(rS<10?'0':'')+rS;
+renderRounds();
+}
+
+// ===== REST =====
+var resting=false,restTl=0,restIv=null;
+function startRest(){
+resting=true;restTl=REST_DUR;
+stopBeat();stopComboCycle();
+document.getElementById('restO').classList.add('show');
+document.getElementById('restT').textContent=restTl;
+var nx=ROUNDS[cr]?ROUNDS[cr].name:'—';
+document.getElementById('nextN').textContent=nx;
+bellSound();
+restIv=setInterval(function(){
+restTl--;te++;
+document.getElementById('restT').textContent=restTl;
+// update progress
+var pct=Math.min(100,(te/TT)*100);document.getElementById('pFill').style.width=pct+'%';
+var rT=TT-te,rM=Math.floor(rT/60),rS=rT%60;
+document.getElementById('pRm').textContent=rM+':'+(rS<10?'0':'')+rS;
+var eM=Math.floor(te/60),eS=te%60;
+document.getElementById('pEl').textContent=eM+':'+(eS<10?'0':'')+eS;
+if(restTl<=3&&restTl>0)bep(660,.08);
+if(restTl<=0){clearInterval(restIv);resting=false;document.getElementById('restO').classList.remove('show');startRound()}
+},1000);
+}
+
+// ===== ROUND FLOW =====
+function startRound(){
+var r=ROUNDS[cr];if(!r){complete();return}
+tl=r.dur;
+bellSound();
+updateDisplay();
+startBeat();
+startComboCycle();
+}
+
+function nextRound(){
+stopBeat();stopComboCycle();
+cr++;
+if(cr>=ROUNDS.length){complete();return}
+startRest();
+}
+
+function tick(){
+if(resting)return;
+if(tl<=0){nextRound();return}
+tl--;te++;
+if(tl<=3&&tl>0)bep(660,.08);
+updateDisplay();
+}
+
+// ===== CONTROLS =====
+function startFight(){
+document.getElementById('intro').classList.add('gone');
+document.getElementById('mainV').style.display='flex';
+cr=0;te=0;tl=ROUNDS[0].dur;run=false;
+updateDisplay();
+document.getElementById('cText').textContent='Get Ready';
+document.getElementById('cSub').textContent='Press Start when ready';
+}
+
+function tog(){
+var b=document.getElementById('btnGo');
+if(run){
+clearInterval(iv);run=false;b.textContent='Resume';
+stopBeat();
+}else{
+if(!resting){
+if(comboActive===null)startComboCycle();
+if(!beatTimer)startBeat();
+}
+iv=setInterval(tick,1000);run=true;b.textContent='Pause';
+}
+}
+
+function rst(){
+clearInterval(iv);if(restIv)clearInterval(restIv);
+stopBeat();stopComboCycle();
+run=false;resting=false;cr=0;te=0;tl=ROUNDS[0].dur;comboActive=null;
+document.getElementById('btnGo').textContent='Start';
+document.getElementById('restO').classList.remove('show');
+document.getElementById('compS').classList.remove('show');
+document.getElementById('mainV').style.display='flex';
+document.getElementById('intro').classList.remove('gone');
+document.getElementById('cText').textContent='Get Ready';
+document.getElementById('cSub').textContent='Press Start when ready';
+updateDisplay();
+}
+
+function skpRound(){
+if(!run)return;
+te+=tl;if(resting){te+=restTl;clearInterval(restIv);resting=false;document.getElementById('restO').classList.remove('show')}
+tl=0;stopBeat();stopComboCycle();
+nextRound();
+}
+
+function complete(){
+clearInterval(iv);stopBeat();stopComboCycle();
+run=false;
+document.getElementById('mainV').style.display='none';
+document.getElementById('compS').classList.add('show');
+document.getElementById('sRnds').textContent=ROUNDS.length;
+document.getElementById('sMins').textContent=Math.round(TT/60);
+bellSound();setTimeout(bellSound,500);
+}
+
+// Init
+renderRounds();
+</script>
+</body>
+</html>
